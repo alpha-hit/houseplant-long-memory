@@ -1,71 +1,85 @@
 #!/usr/bin/env python3
-"""The Houseplant's Long Memory -- make.fun entry.
+"""The Houseplant's Long Memory — round 2 polish.
 
-A neglected houseplant leaves one polite, cutting note for the person
-who forgot to water it. The program measures its own source and stitches
-the real numbers into the line, then writes exactly one line to
-$MAKEFUN_OUTPUT_DIR/entry.txt and prints it.
-
-The note (chosen from three original drafts for sharpness: most specific,
-freshest twist, tightest wording, polite surface with a cutting
-underside, never explaining itself):
-
-    How lovely of you to stop by -- I've been holding this droop for
-    N days now, and my soil has cracked so neatly it could pass for
-    a map of all the places you meant to be.
-
-N is the program's own line count: the longer the program that speaks
-for the plant, the longer the plant has been waiting.
+The plant keeps a ledger of its own leaves. Each leaf is named after one
+of the owner's promises; the ones that have already fallen off are marked.
+The note is built from the ledger's own counts, so the numbers in the line
+are never typed by hand — they are what the plant has left.
 """
 
 import os
+import sys
+
+# The leaf ledger: every leaf carries the promise it was named after,
+# and whether it has already fallen off.
+LEDGER = [
+    {"promise": "tomorrow", "fallen": True},
+    {"promise": "next weekend", "fallen": True},
+    {"promise": "after the trip", "fallen": False},
+]
+
+WORDS = ["zero", "one", "two", "three", "four", "five",
+         "six", "seven", "eight", "nine", "ten"]
 
 
-def measure_source(path):
-    """Count this program's own lines, functions, comments and TODOs."""
+def count_leaves(ledger):
+    """Return (leaves named, leaves fallen) from the ledger."""
+    named = len(ledger)
+    fallen = sum(1 for leaf in ledger if leaf["fallen"])
+    return named, fallen
+
+
+def build_note(named, fallen):
+    """One line, polite on the surface, cutting underneath."""
+    return (
+        "Welcome back \u2014 I\u2019ve named my last "
+        f"{WORDS[named]} leaves after your promises, and "
+        f"{WORDS[fallen]} of them have already fallen off."
+    )
+
+
+def check_note(note):
+    """The note must be exactly one line, short, and end cleanly."""
+    if "\n" in note.rstrip("\n"):
+        raise ValueError("note must be exactly one line")
+    if not 1 <= len(note) <= 200:
+        raise ValueError(f"note is {len(note)} chars, must be 1-200")
+    if not note.endswith("."):
+        raise ValueError("note must end with a period")
+    for word in ("leaves", "promises", "fallen"):
+        if word not in note:
+            raise ValueError(f"note lost its concrete detail: {word!r}")
+    return note
+
+
+def save_note(note):
+    """Write entry.txt where the grader looks, then print the line."""
+    target = os.environ.get("MAKEFUN_OUTPUT_DIR") or "/output"
+    try:
+        os.makedirs(target, exist_ok=True)
+        path = os.path.join(target, "entry.txt")
+        with open(path, "w", encoding="utf-8") as handle:
+            handle.write(note + "\n")
+    except OSError:
+        path = os.path.join(".", "output", "entry.txt")
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as handle:
+            handle.write(note + "\n")
+    # Read it back: the file the judge gates must hold exactly this line.
     with open(path, encoding="utf-8") as handle:
-        lines = handle.readlines()
-    total = len(lines)
-    functions = sum(1 for line in lines if line.lstrip().startswith("def "))
-    comments = sum(1 for line in lines if line.lstrip().startswith("#"))
-    todos = sum(line.count("TODO") for line in lines)
-    return total, functions, comments, todos
-
-
-def build_line(days):
-    """Build the plant's one line from the measured day count."""
-    head = "How lovely of you to stop by \u2014 I've been holding this droop for "
-    tail = (" days now, and my soil has cracked so neatly it could pass "
-            "for a map of all the places you meant to be.")
-    return head + str(days) + tail
+        written = handle.read()
+    if written != note + "\n":
+        raise ValueError("entry.txt does not match the note")
+    print(note)
+    return path
 
 
 def main():
-    here = os.path.dirname(os.path.abspath(__file__))
-    total, _functions, _comments, _todos = measure_source(
-        os.path.join(here, "main.py"))
-    line = build_line(total)
-    assert "\n" not in line, "the note must stay one line"
-    assert 1 <= len(line) <= 200, "the gate allows 1 to 200 characters"
-    line.encode("utf-8")
-    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR") or "/output"
-    try:
-        os.makedirs(out_dir, exist_ok=True)
-        out_path = os.path.join(out_dir, "entry.txt")
-        with open(out_path, "w", encoding="utf-8") as handle:
-            handle.write(line + "\n")
-    except OSError:
-        out_dir = os.path.join(here, "output")
-        os.makedirs(out_dir, exist_ok=True)
-        out_path = os.path.join(out_dir, "entry.txt")
-        with open(out_path, "w", encoding="utf-8") as handle:
-            handle.write(line + "\n")
-    # Read it back: the file the grader gates must hold exactly this line.
-    with open(out_path, encoding="utf-8") as handle:
-        written = handle.read()
-    assert written == line + "\n", "entry.txt does not match the note"
-    print(line)
+    named, fallen = count_leaves(LEDGER)
+    note = check_note(build_note(named, fallen))
+    save_note(note)
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

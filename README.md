@@ -8,9 +8,9 @@ A fuller field for the same one-line note: the houseplant's passive-aggressive g
 
 `main.py` writes the plant's note — one line, polite on the surface and cutting underneath, built from one concrete detail of plant life — to `$MAKEFUN_OUTPUT_DIR/entry.txt`:
 
-> How lovely of you to stop by — I've been holding this droop for 71 days now, and my soil has cracked so neatly it could pass for a map of all the places you meant to be.
+> Welcome back — I've named my last three leaves after your promises, and two of them have already fallen off.
 
-The number of days is the program's own line count: the longer the program speaking for the plant, the longer the plant has been waiting. The line is checked before it is written — exactly one line, 1 to 200 characters, UTF-8 — and read back to confirm the file holds exactly that line.
+The numbers are the plant's own leaf ledger: three leaves named after the owner's promises, two already fallen. The line is checked before it is written — exactly one line, 1 to 200 characters, UTF-8 — and read back to confirm the file holds exactly that line.
 
 ## Run it
 
